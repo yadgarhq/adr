@@ -2,9 +2,9 @@
 # packages at the tag in PROTO_VERSION; CI runs the same export and fails on any
 # difference.
 #
-# THE ADR VENDORS ONLY yadgar/common/v1, and generates nothing from it: it
-# has no build.rs. The file is here for two reasons. It is the line a module
-# extends with its own package (then copy build.rs from yadgarhq/task or
-# task-db). And the shared CI installs protoc only when PROTO_VERSION exists,
-# while yadgar-telemetry's build script needs protoc.
+# yadgar/adr/v1 is the storage contract this service CALLS (AdrDbService);
+# yadgar/adrapi/v1 is the logic contract it SERVES (AdrService, ADR-1636 Q11).
+# build.rs generates all three packages.
 yadgar/common/v1
+yadgar/adr/v1
+yadgar/adrapi/v1
