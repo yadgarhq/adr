@@ -18,8 +18,10 @@
 use std::net::SocketAddr;
 
 use tonic::transport::{Channel, Server};
+use yadgar_adr::pb::yadgar::adrapi::v1::adr_service_server::AdrServiceServer;
 use yadgar_adr::rotate::{self, Inputs, Schedule};
 use yadgar_adr::serve::{ClientAuth, ServerTls};
+use yadgar_adr::service::Adr;
 use yadgar_lifecycle::{drain_within, shutdown, Drain, DRAIN_BUDGET};
 
 use crate::{env_required, refusal};
@@ -75,6 +77,7 @@ pub async fn serve_until_drained(
     mut server: Server,
     tls: Option<ServerTls>,
     channel: Channel,
+    ceiling: std::time::Duration,
     watch_inputs: Inputs,
     schedule: Schedule,
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -126,20 +129,17 @@ pub async fn serve_until_drained(
     // and a budget's clock must start when shutdown is REQUESTED. A `timeout`
     // around the serving future itself would bound the server's whole life
     // instead, and end the process one budget after boot, on every boot.
-    // THE MODULE'S SERVICES GO HERE. The adr serves no RPC: it has no
-    // proto yet. Add each generated server to `routes` (for example
-    // `routes.add_service(FooServiceServer::new(Foo::new(channel)))`) and hand
-    // it `channel`, the balanced channel to the `-db` twin. Until then the
-    // channel is held for the life of the server and dropped after the drain.
-    let routes = tonic::service::Routes::default();
-
     let (ask_to_stop, stop_requested) = tokio::sync::oneshot::channel();
-    let serving = tokio::spawn(server.add_routes(routes).serve_with_incoming_shutdown(
-        tokio_stream::wrappers::TcpListenerStream::new(listener),
-        async {
-            let _ = stop_requested.await;
-        },
-    ));
+    let serving = tokio::spawn(
+        server
+            .add_service(AdrServiceServer::new(Adr::new(channel, ceiling)))
+            .serve_with_incoming_shutdown(
+                tokio_stream::wrappers::TcpListenerStream::new(listener),
+                async {
+                    let _ = stop_requested.await;
+                },
+            ),
+    );
     let stop = async {
         tokio::select! {
             () = signals => {}
@@ -168,6 +168,5 @@ pub async fn serve_until_drained(
         ),
     }
 
-    drop(channel);
     Ok(())
 }
