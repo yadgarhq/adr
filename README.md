@@ -3,8 +3,9 @@
 **This is `yadgarhq/module-template`, a GitHub template repository.** It holds
 the adr of a stateless **logic module**: boot, required knobs, serving TLS,
 the drain on SIGTERM, the certificate rotation watch, the lazy dial to its
-`-db` twin, and a chart that renders. It holds no domain code and serves no
-RPC. Its twin, the adr of a `-db`, is
+`-db` twin, and a chart that renders. Since adr S6 (adr#19) it also holds the
+logic tier over that twin and serves five RPCs: `CreateAdr`, `ReadAdr`,
+`FindAdrs`, `EditAdr` and `TransitionAdr`. Its twin, the adr of a `-db`, is
 [`yadgarhq/module-template-db`](https://github.com/yadgarhq/module-template-db).
 It is copied from `yadgarhq/task`, with task's domain code removed (ADR-1617).
 
