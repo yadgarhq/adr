@@ -17,6 +17,11 @@ pub mod upstream;
 /// Generated from the vendored contract (D16, D70). The module tree mirrors the
 /// protobuf package path — generated cross-package references are emitted as
 /// `super::super::common::v1::Meta`, so a flattened tree fails to compile.
+///
+/// `doc_lazy_continuation` is allowed because prost copies proto comments into
+/// doc comments verbatim, and the v22 contract's wrapped list items fail that
+/// lint in code this crate does not write (yaadgaar 1561).
+#[allow(clippy::doc_lazy_continuation)]
 pub mod pb {
     pub mod yadgar {
         pub mod common {
